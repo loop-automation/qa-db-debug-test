@@ -34,36 +34,46 @@ describe('Database Test', function () {
   });
 
   it('should create a user with valid credentials', async function () {
-    try {
-      await client.query(`
-        INSERT INTO users (
-          email,
-          username,
-          first_name,
-          last_name,
-          date_of_birth,
-          phone_number
-        ) VALUES (
-          'test.user@example.com',
-          'testuser123',
-          'Test',
-          'User',
-          '1990-01-15',
-          '+1-555-000-0000'
-        )`);
-      
-      // Query to verify the user was created
-      const result = await client.query(`
-        SELECT * FROM users 
-        WHERE email = 'test.user@example.com'
-      `);
-      
-      expect(result.rows.length).to.equal(1);
-      expect(result.rows[0].username).to.equal('testuser123');
-    } catch (error) {
-      throw new Error('Failed to create user: ' + error.message);
-    }
-  });
+  const STRONG_BCRYPT = '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/HS.i77i'
+
+  try {
+    await client.query(
+      `
+      INSERT INTO users (
+        email,
+        username,
+        password_hash,
+        first_name,
+        last_name,
+        date_of_birth,
+        phone_number
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6::date, $7
+      )
+    `,
+      [
+        'test.user@example.com',
+        'testuser123',
+        STRONG_BCRYPT,
+        'Test',
+        'User',
+        '1990-01-15',
+        '+1-555-000-0000',
+      ]
+    )
+
+    const result = await client.query(
+      `SELECT * FROM users WHERE email = $1`,
+      ['test.user@example.com']
+    )
+
+    expect(result.rows.length).to.equal(1)
+    expect(result.rows[0].username).to.equal('testuser123')
+  } catch (error) {
+    throw new Error('Failed to create user: ' + error.message)
+  }
+})
+
 
   it('should reject duplicate usernames', async function () {
     // First insert
